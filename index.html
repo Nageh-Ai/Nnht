@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nageh.ai | ناجح التعليمي</title>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+    <style>
+        :root { --primary: #00ff88; --bg: #050505; --card: #121212; --text: #ffffff; --plus: linear-gradient(90deg, #00ff88, #00ccff); }
+        * { margin:0; padding:0; box-sizing:border-box; font-family:'Tajawal', sans-serif; }
+        body { background: var(--bg); color: var(--text); height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+
+        header { padding:15px 5%; background:#0a0a0a; border-bottom:1px solid #222; display:flex; justify-content:space-between; align-items:center; z-index:10; }
+        .logo { font-size:1.8rem; font-weight:800; color: var(--primary); cursor:pointer; }
+        .plus-btn { background: var(--plus); color:#000; padding:8px 20px; border-radius:50px; font-weight:800; border:none; cursor:pointer; }
+        .admin-status { color:var(--primary); font-weight:800; cursor:pointer; border:1px solid var(--primary); padding:5px 15px; border-radius:50px; font-size:0.9rem; display:none; }
+
+        #chat-box { flex:1; padding:20px 8%; overflow-y:auto; display:flex; flex-direction:column; gap:15px; }
+        .msg-wrapper { display:flex; align-items:flex-start; gap:12px; max-width:85%; }
+        .ai-wrapper { align-self:flex-start; }
+        .user-wrapper { align-self:flex-end; flex-direction:row-reverse; }
+
+        .ai-icon { width:38px; height:38px; background:#1a1a1a; border-radius:50%; display:flex; align-items:center; justify-content:center; color: var(--primary); border:1px solid #333; flex-shrink:0; }
+        .msg { padding:15px; border-radius:18px; line-height:1.7; font-size:1rem; position:relative; }
+        .msg.ai { background:#1a1a1a; border:1px solid #333; white-space:pre-wrap; border-top-right-radius:4px; }
+        .msg.user { background:var(--primary); color:#000; font-weight:bold; border-top-left-radius:4px; }
+
+        .input-area { padding:20px 8% 65px; background:#0a0a0a; border-top:1px solid #222; }
+        .input-row { display:flex; gap:15px; align-items:center; max-width:900px; margin:0 auto; }
+        input[type="text"] { flex:1; padding:14px; border-radius:12px; border:1px solid #333; background:#151515; color:white; outline:none; }
+        .send-btn { background: var(--primary); border:none; padding:12px 25px; border-radius:12px; cursor:pointer; font-weight:900; color:#000; }
+        .upload-label { color: var(--primary); font-size:1.4rem; cursor:pointer; }
+
+        #preview-container { display:none; text-align:center; margin-bottom:10px; }
+        #preview-img { height:60px; border:2px solid var(--primary); border-radius:10px; }
+
+        .modal { display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:1000; justify-content:center; align-items:center; backdrop-filter:blur(10px); }
+        .modal-content { background:#111; padding:30px; border-radius:35px; border:1px solid #333; text-align:center; max-width:450px; width:92%; }
+
+        .plan-card { background:#1a1a1a; border:1px solid #333; padding:25px; border-radius:35px; margin:15px 0; cursor:pointer; text-align:right; transition:0.3s; position:relative; overflow:hidden; }
+        .plan-card:active { border-color: var(--primary); box-shadow:0 0 20px rgba(0,255,136,0.2); }
+        .plan-card h3 { color:#fff; margin-bottom:5px; font-size:1.4rem; }
+        .plan-card p { color:#aaa; font-size:0.9rem; }
+        .plan-card .price { color: var(--primary); font-weight:800; font-size:1.2rem; margin-top:10px; display:block; }
+
+        .best-tag { position:absolute; top:10px; left:-30px; background: var(--primary); color:#000; padding:5px 35px; font-size:0.7rem; font-weight:800; transform:rotate(-45deg); }
+        .save-tag { background:#ff4444; color:#fff; padding:4px 12px; border-radius:50px; font-size:0.8rem; margin-right:10px; font-weight:800; display:inline-block; }
+
+        .dot { display:inline-block; animation:wave 1.3s infinite; margin:0 2px; color:var(--primary); font-size:1.5rem; }
+        @keyframes wave { 0%,60%,100%{transform:translateY(0);}30%{transform:translateY(-8px);} }
+
+        .video-btn { background: var(--plus); color:#000; border:none; padding:10px 20px; border-radius:50px; cursor:pointer; font-weight:700; margin:5px; }
+    </style>
+</head>
+<body>
+<header>
+    <div class="logo">nageh<span>.ai</span></div>
+    <div id="header-actions">
+        <button id="plus-btn" class="plus-btn" onclick="showPlusModal()">NAGEH PLUS</button>
+        <div id="admin-tag" class="admin-status" onclick="logoutAdmin()">ADMIN ● خروج</div>
+    </div>
+</header>
+
+<div id="chat-box"></div>
+
+<div class="input-area">
+    <div id="preview-container">
+        <img id="preview-img" src="">
+        <span onclick="cancelImage()" style="cursor:pointer; color:red; margin-right:10px;"><i class="fas fa-times-circle"></i></span>
+    </div>
+    <div id="pdf-info" style="text-align:center; color:var(--primary); font-size:0.8rem; display:none;">تم تحميل الرزمة ✅</div>
+    <div class="input-row">
+        <label for="file-input" class="upload-label"><i class="fas fa-file-pdf"></i></label>
+        <input type="file" id="file-input" accept="application/pdf" style="display:none" onchange="processPDF(this)">
+        
+        <label for="image-input" class="upload-label"><i class="fas fa-camera"></i></label>
+        <input type="file" id="image-input" accept="image/*" style="display:none" onchange="previewImage(this)">
+
+        <input type="text" id="userInput" placeholder="اسأل ناجح...">
+        <button class="send-btn" onclick="askAI()">إرسال</button>
+    </div>
+    <div style="text-align:center; margin-top:10px;">
+        <button class="video-btn" onclick="generateVideo()">تحويل الشرح إلى فيديو</button>
+    </div>
+</div>
+
+<div id="plusModal" class="modal"><div class="modal-content">
+    <h2 style="color:var(--primary); margin-bottom:10px;">انتهت محاولاتك!</h2>
+    <div class="plan-card" onclick="pay(9)">
+        <h3>باقة التفوق</h3>
+        <p>وصول كامل لكافة الميزات لمدة شهر.</p>
+        <span class="price">9$ / شهرياً</span>
+    </div>
+    <div class="plan-card" onclick="pay(50)" style="border:1.5px solid var(--primary)">
+        <div class="best-tag">الأكثر طلباً</div>
+        <h3>باقة العباقرة <span class="save-tag">توفير 50%</span></h3>
+        <p>اشتراك سنوي كامل بسعر مخفض.</p>
+        <span class="price">50$ / سنوياً</span>
+    </div>
+    <button onclick="closeModal('plusModal')" style="background:none; border:none; color:#555; margin-top:15px; cursor:pointer;">إغلاق</button>
+</div></div>
+
+<div id="adminPanel" class="modal"><div class="modal-content">
+<h3>دخول م. أحمد</h3>
+<input type="password" id="adminPass" placeholder="كود المطور" style="width:100%; padding:15px; background:#000; color:#fff; border:1px solid var(--primary); border-radius:12px; margin:20px 0; text-align:center; outline:none;">
+<button class="send-btn" style="width:100%" onclick="verifyAdmin()">تفعيل</button>
+</div></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+<script>
+const API_KEY = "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";
+const VEO_API_KEY = "sk_6890aac952c7d7d9f51ce49218947d7d911119423f7aaca1e44645233995be63";
+let pdfText = "", chatHistory = [], selectedImageBase64 = null;
+pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+function previewImage(input){const file=input.files[0];if(file){const reader=new FileReader();reader.onload=e=>{selectedImageBase64=e.target.result.split(',')[1];document.getElementById('preview-img').src=e.target.result;document.getElementById('preview-container').style.display='block';};reader.readAsDataURL(file);}}
+function cancelImage(){selectedImageBase64=null;document.getElementById('preview-container').style.display='none';}
+async function processPDF(input){const file=input.files[0];if(!file)return;document.getElementById('pdf-info').style.display='block';document.getElementById('pdf-info').innerText="جار الفحص... ⏳";const reader=new FileReader();reader.onload=async function(){const typedarray=new Uint8Array(this.result);const pdf=await pdfjsLib.getDocument(typedarray).promise;let text="";for(let i=1;i<=pdf.numPages;i++){const page=await pdf.getPage(i);const content=await page.getTextContent();text+=content.items.map(s=>s.str).join(" ")+" ";}pdfText=text.replace(/\s+/g,' ').trim();document.getElementById('pdf-info').innerText=`تم حفظ ${pdf.numPages} صفحة بنجاح ✅`;};reader.readAsArrayBuffer(file);}
+
+async function askAI(){const input=document.getElementById('userInput');const text=input.value.trim();if(!text&&!selectedImageBase64)return;addMessage(text||"تحليل المحتوى المرفق:","user",false,selectedImageBase64);input.value="";cancelImage();const chatBox=document.getElementById('chat-box');const typing=document.createElement('div');typing.className='msg-wrapper ai-wrapper';typing.innerHTML=`<div class="ai-icon"><i class="fas fa-user-graduate"></i></div><div class="msg ai"><span class="dot">.</span><span class="dot">.</span><span class="dot">.</span></div>`;chatBox.appendChild(typing);chatBox.scrollTop=chatBox.scrollHeight;try{let messages=[{role:"system",content:"أنت 'ناجح AI' بروفيسور عبقري. أجب بدقة."}];chatHistory.slice(-4).forEach(m=>messages.push(m));messages.push({role:"user",content:[{type:"text",text:text}].concat(selectedImageBase64?{type:"image_url",image_url:{url:`data:image/jpeg;base64,${selectedImageBase64}`}}:[])});const res=await fetch("https://openrouter.ai/api/v1/chat/completions",{method:"POST",headers:{"Authorization":`Bearer ${API_KEY}`,"Content-Type":"application/json"},body:JSON.stringify({model:"google/gemini-2.0-flash-001",messages:messages,temperature:0.3})});const data=await res.json();chatBox.removeChild(typing);const aiRes=data.choices[0].message.content;addMessage(aiRes,"ai",true);chatHistory.push({role:"user",content:text},{role:"assistant",content:aiRes});}catch(e){chatBox.removeChild(typing);addMessage("حدث خطأ بسيط، حاول مجدداً.","ai");}}
+
+function addMessage(text,side,type,img=null){const chatBox=document.getElementById('chat-box');const div=document.createElement('div');div.className=`msg-wrapper ${side}-wrapper`;div.innerHTML=side==='ai'?`<div class="ai-icon"><i class="fas fa-user-graduate"></i></div><div class="msg ai"></div>`:`<div class="msg user">${text}</div>`;chatBox.appendChild(div);if(side==='ai'&&type){let i=0;let words=text.split(' ');let inter=setInterval(()=>{if(i<words.length){div.querySelector('.ai').innerText+=words[i]+' ';i++;chatBox.scrollTop=chatBox.scrollHeight}else clearInterval(inter);},30);}else if(side==='ai') div.querySelector('.ai').innerText=text;chatBox.scrollTop=chatBox.scrollHeight;}
+
+async function generateVideo(){
+    if(!pdfText){alert("قم برفع الرزمة أولاً!");return;}
+    addMessage("جار إنشاء الفيديو...", "ai", true);
+    try{
+        const res = await fetch("https://api.veo.com/v1/video/generate",{
+            method:"POST",
+            headers:{"Authorization":`Bearer ${VEO_API_KEY}`,"Content-Type":"application/json"},
+            body:JSON.stringify({text: pdfText, style:"cartoon", voice:"ar_female"})
+        });
+        const data = await res.json();
+        if(data.video_url){
+            addMessage(`تم إنشاء الفيديو! <a href="${data.video_url}" target="_blank" style="color:#00ff88;">اضغط هنا لمشاهدة الفيديو</a>`,"ai",false);
+        }else{
+            addMessage("حدث خطأ أثناء إنشاء الفيديو، حاول لاحقاً.","ai",false);console.error(data);
+        }
+    }catch(e){addMessage("حدث خطأ أثناء إنشاء الفيديو، حاول لاحقاً.","ai",false);console.error(e);}
+}
+
+function showPlusModal(){document.getElementById('plusModal').style.display='flex';}
+function closeModal(id){document.getElementById(id).style.display='none';}
+function verifyAdmin(){if(document.getElementById('adminPass').value==="19791983"){sessionStorage.setItem('nageh_admin_mode','true');location.reload();}else alert("كود خطأ!");}
+function logoutAdmin(){sessionStorage.removeItem('nageh_admin_mode');location.reload();}
+function pay(amt){window.open(`https://www.paypal.com/cgi-bin/webscr?cmd=_xclick&business=hebdufnru@gmail.com&amount=${amt}&currency_code=USD&item_name=Nageh AI Subscription`,'_blank');}
+
+window.onload=()=>{addMessage("أهلاً بك في ناجح التعليمي، ارفع رزمك أو اسأل الآن.","ai",true);};
+</script>
+</body>
+</html>
